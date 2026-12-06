@@ -1824,22 +1824,35 @@
 
     .finding-stamp {
       font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 700;
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1.1;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
       color: #9e2a2b;
-      border: 2px solid #9e2a2b;
-      padding: 1px 6px;
-      border-radius: 3px;
+      border: 3px solid #9e2a2b;
+      box-shadow: inset 0 0 0 2px rgba(251, 248, 240, 0.96), inset 0 0 0 3.5px #9e2a2b;
+      padding: 5px 12px 4px;
+      border-radius: 5px;
+      margin: -8px -2px -12px 8px;
+      mix-blend-mode: multiply;
       opacity: 0;
-      transform: rotate(-4deg) scale(1.25);
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      transform: rotate(-7deg) scale(2.2);
+      transition: opacity 0.12s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.25);
     }
 
     .finding-stamp.stamped {
-      opacity: 1;
-      transform: rotate(-3deg) scale(1);
+      opacity: 0.9;
+      transform: rotate(-6deg) scale(1);
+    }
+
+    @media (max-width: 519px) {
+      .finding-stamp {
+        font-size: 0.9rem;
+        padding: 4px 9px 3px;
+        margin: -6px -2px -8px 6px;
+      }
     }
 
     .finding-lines {
