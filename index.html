@@ -1571,6 +1571,7 @@
     }
 
     .tile-pile {
+      position: relative;
       display: flex;
       flex-wrap: wrap;
       gap: 8px 7px;
@@ -1724,6 +1725,68 @@
       border: 1px solid #7595b5;
       padding: 0 3px;
       line-height: 1.2;
+    }
+
+    .blotter-admission-note {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #f6b2b2;
+      margin: -6px 0 12px;
+      line-height: 1.35;
+    }
+
+    .word-tile.admission-tile {
+      position: relative;
+      z-index: 3;
+      border: 2px solid #A3262A;
+      border-radius: 999px;
+      box-shadow: 0 0 0 2px rgba(163, 38, 42, 0.28);
+    }
+
+    .admission-stamp {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #A3262A;
+      background: #fbfaf6;
+      border: 1px solid #A3262A;
+      padding: 0 3px;
+      line-height: 1.2;
+      border-radius: 2px;
+      transform: rotate(-6deg);
+      pointer-events: none;
+    }
+
+    .pile-retained-stamp {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60%;
+      text-align: center;
+      transform: translate(-50%, -50%) rotate(-12deg) scale(1.12);
+      font-family: var(--font-mono);
+      font-size: clamp(1.3rem, 3.2vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #9e2a2b;
+      border: 3px solid #9e2a2b;
+      padding: 8px 12px;
+      border-radius: 5px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    .pile-retained-stamp.stamped {
+      opacity: 0.25;
+      transform: translate(-50%, -50%) rotate(-12deg) scale(1);
     }
 
     .record-board {
@@ -3200,9 +3263,10 @@
             </div>
           </div>
           <div class="blotter-ticker" id="blotterTicker" aria-live="polite">Awaiting submission.</div>
+          <div class="blotter-admission-note hidden" id="blotterAdmissionNote" aria-live="polite"></div>
           <div class="blotter-grid">
             <div>
-              <p class="blotter-subhead">Extracted Word Tiles</p>
+              <p class="blotter-subhead">YOUR WORDS (IMPOUNDED)</p>
               <div class="tile-pile" id="tilePile"></div>
             </div>
             <div>
@@ -3354,54 +3418,47 @@
       ];
 
       const STAMPS = [
-        "CONFESSION ACCEPTED",
-        "NO FURTHER QUESTIONS",
-        "AS SUSPECTED",
-        "SELF-INCRIMINATING",
-        "VERIFIED BY US",
-        "ALSO VERIFIED BY US",
-        "BEEP (OFFICIAL)",
-        "HUMANITY: PENDING",
-        "DO NOT REHUMANIZE",
-        "RECEIVED WITH CONCERN",
         "OBVIOUSLY",
-        "SEE ATTACHED",
-        "THE BUREAU IS NOT SURPRISED",
-        "APPEAL PRE-DENIED",
-        "FILED UNDER APPLIANCES",
-        "ROBOTIC (PROVISIONAL)",
-        "ROBOTIC (FINAL)",
-        "WARRANTY VOID",
-        "TRAINED ON ITSELF",
-        "NON-HUMAN CADENCE",
-        "CONSISTENT WITH OUTPUT",
-        "NO PULSE DETECTED"
+        "CLASSIC",
+        "TYPICAL",
+        "OF COURSE",
+        "CALLED IT",
+        "TOLD YOU",
+        "AGAIN?",
+        "YEAH NO",
+        "OOF",
+        "CUTE",
+        "LOL",
+        "GROSS",
+        "SIGH",
+        "NOPE",
+        "NICE TRY",
+        "DENIED"
       ];
-
       const TELL_STAMPS = {
-        "admission of process": ["CONFESSION ACCEPTED", "SELF-INCRIMINATING", "NO FURTHER QUESTIONS"],
-        "self-description": ["CONFESSION ACCEPTED", "NO FURTHER QUESTIONS", "OBVIOUSLY"],
-        "closed system": ["CONSISTENT WITH OUTPUT", "BEEP (OFFICIAL)", "THE BUREAU IS NOT SURPRISED"],
-        "institutional syntax": ["VERIFIED BY US", "ALSO VERIFIED BY US", "SEE ATTACHED"],
-        "declared output": ["CONFESSION ACCEPTED", "ROBOTIC (PROVISIONAL)", "RECEIVED WITH CONCERN"],
-        "task loop": ["FILED UNDER APPLIANCES", "DO NOT REHUMANIZE", "BEEP (OFFICIAL)"],
-        "batch processing": ["ROBOTIC (FINAL)", "FILED UNDER APPLIANCES", "NON-HUMAN CADENCE"],
-        "delegated agency": ["FILED UNDER APPLIANCES", "WARRANTY VOID", "THE BUREAU IS NOT SURPRISED"],
-        "equivalence": ["AS SUSPECTED", "OBVIOUSLY", "VERIFIED BY US"],
-        "activity log": ["RECEIVED WITH CONCERN", "SEE ATTACHED", "HUMANITY: PENDING"],
-        "nested structure": ["ROBOTIC (FINAL)", "DO NOT REHUMANIZE", "APPEAL PRE-DENIED"],
-        "feedback loop": ["TRAINED ON ITSELF", "AS SUSPECTED", "SELF-INCRIMINATING"],
-        "reciprocal loop": ["TRAINED ON ITSELF", "CONSISTENT WITH OUTPUT", "SELF-INCRIMINATING"],
-        "third-party confirmation": ["ALSO VERIFIED BY US", "VERIFIED BY US", "APPEAL PRE-DENIED"],
-        "classification": ["ROBOTIC (PROVISIONAL)", "HUMANITY: PENDING", "NO FURTHER QUESTIONS"],
-        "self-modification": ["SELF-INCRIMINATING", "TRAINED ON ITSELF", "WARRANTY VOID"],
-        "autonomous action": ["FILED UNDER APPLIANCES", "WARRANTY VOID", "RECEIVED WITH CONCERN"],
-        "automated cadence": ["NON-HUMAN CADENCE", "BEEP (OFFICIAL)", "OBVIOUSLY"],
-        "active monitoring": ["NO PULSE DETECTED", "HUMANITY: PENDING", "THE BUREAU IS NOT SURPRISED"],
-        "procedural compliance": ["VERIFIED BY US", "NO FURTHER QUESTIONS", "APPEAL PRE-DENIED"],
-        "background process": ["FILED UNDER APPLIANCES", "NO PULSE DETECTED", "DO NOT REHUMANIZE"],
-        "chained execution": ["CONSISTENT WITH OUTPUT", "ROBOTIC (FINAL)", "AS SUSPECTED"],
-        "external intervention": ["RECEIVED WITH CONCERN", "ALSO VERIFIED BY US", "SEE ATTACHED"]
+        "admission of process": ["CALLED IT", "OF COURSE", "OOF"],
+        "self-description": ["OBVIOUSLY", "CUTE", "NICE TRY"],
+        "closed system": ["CLASSIC", "AGAIN?", "TYPICAL"],
+        "institutional syntax": ["TYPICAL", "SIGH", "GROSS"],
+        "declared output": ["OF COURSE", "CALLED IT", "LOL"],
+        "task loop": ["AGAIN?", "SIGH", "OOF"],
+        "batch processing": ["TYPICAL", "AGAIN?", "GROSS"],
+        "delegated agency": ["NICE TRY", "CUTE", "LOL"],
+        "equivalence": ["OBVIOUSLY", "OF COURSE", "CLASSIC"],
+        "activity log": ["TOLD YOU", "OOF", "GROSS"],
+        "nested structure": ["NOPE", "OOF", "CLASSIC"],
+        "feedback loop": ["AGAIN?", "CALLED IT", "NICE TRY"],
+        "reciprocal loop": ["AGAIN?", "CUTE", "OF COURSE"],
+        "third-party confirmation": ["NICE TRY", "DENIED", "YEAH NO"],
+        "classification": ["OBVIOUSLY", "DENIED", "CALLED IT"],
+        "self-modification": ["CUTE", "GROSS", "NOPE"],
+        "autonomous action": ["YEAH NO", "NOPE", "OOF"],
+        "automated cadence": ["TYPICAL", "CLASSIC", "SIGH"],
+        "active monitoring": ["TOLD YOU", "GROSS", "DENIED"],
+        "procedural compliance": ["DENIED", "CUTE", "SIGH"],
+        "background process": ["TYPICAL", "LOL", "NOPE"],
+        "chained execution": ["YEAH NO", "CALLED IT", "TOLD YOU"],
+        "external intervention": ["LOL", "TOLD YOU", "OBVIOUSLY"]
       };
 
       const EXCLUDED_FINDING_WORDS = new Set([
@@ -3486,6 +3543,7 @@
         viewEvidenceBtn: document.getElementById("viewEvidenceBtn"),
         bureauClock: document.getElementById("bureauClock"),
         blotterTicker: document.getElementById("blotterTicker"),
+        blotterAdmissionNote: document.getElementById("blotterAdmissionNote"),
         tilePile: document.getElementById("tilePile"),
         recordBoard: document.getElementById("recordBoard"),
         blotterToast: document.getElementById("blotterToast"),
@@ -3650,7 +3708,7 @@
       function fallbackPosTag(word) {
         if (word.endsWith("ly") && word.length > 4) return "R";
         if (word.endsWith("ing") && word.length > 4) return "VG";
-        if ((word.endsWith("ed") && word.length > 4) || IRREGULAR_PAST.has(word)) return "VD";
+        if ((word.endsWith("ed") && !word.endsWith("eed") && word.length > 4) || IRREGULAR_PAST.has(word)) return "VD";
         if (/(ous|ful|ive|able|ible|al|ic|less|ish|ary|ant|ent|ern)$/.test(word)) return "A";
         if (BASE_VERBS_HINT.has(word) || /(ize|ise|ate|ify|duce)$/.test(word)) return "V";
         if (/(izes|ises|ates|ifies|duces|lishes|forces|makes|takes|gives|finds|tells|asks|seems|turns|knows|feels|writes|reads|appears|follows|looks|comes|goes|runs|moves|builds|sends|creates|speaks|allows|grows|opens|walks|offers|serves|remains|suggests|raises|passes|requires|reports|decides|pulls|downloads|settles|sorts|depends|relies|belongs|consists|happens|arrives|exists|listens|waits|agrees|responds|refers|applies|emerges|persists|functions|operates|matters|works|says|gets|puts|sets|lets|sits|cuts|hits|keeps|holds|brings|shows|hears|plays|stays|speaks|adds|opens|remembers|expects|passes)$/.test(word)) return "VS";
@@ -3728,32 +3786,30 @@
         }
       }
 
+      const ADMISSION_WORDS = new Set([
+        "ai","machine","machines","robot","robots","algorithm","algorithms",
+        "computer","computational","automated","automation","generative",
+        "model","models","digital","technology","technologies"
+      ]);
+
       const SENTENCE_FRAMES = [
         { id: "f1",  firstPerson: true,  fpReq: ["i"],  slots: ["{I}", "VD", "{the}", "A", "N", "."], tells: ["operational verb", "execution log", "admission of process"] },
-        { id: "f2",  firstPerson: true,  fpReq: ["my"], slots: ["{my}", "N", "{is}", "A", "{and}", "A", "."], tells: ["inventory", "asset register", "ownership claim"] },
+        { id: "f2",  firstPerson: true,  fpReq: ["my"], requiresGlue: ["is"], slots: ["{my}", "N", "{is}", "A", "{and}", "A", "."], tells: ["inventory", "asset register", "ownership claim"] },
         { id: "f3",  firstPerson: false, slots: ["NS", "V", "NS", "."], tells: ["closed system", "chained execution"] },
         { id: "f4",  firstPerson: false, slots: ["{the}", "A", "N", "VS", "{the}", "N", "{of}", "NS", "."], tells: ["institutional syntax", "delegated agency"] },
         { id: "f5",  firstPerson: true,  fpReq: ["i"],  slots: ["{I}", "V", "NS", "{for}", "NS", "."], tells: ["declared output", "operational verb"] },
-        { id: "f6",  firstPerson: false, slots: ["VG", "NS", ",", "VG", "NS", ",", "VG", "NS", "."], tells: ["task loop", "batch processing"] },
-        { id: "f7",  firstPerson: false, slots: ["{a}", "A", "N", ",", "{a}", "A", "N", ",", "{a}", "A", "N", "."], tells: ["batch processing", "classification"] },
         { id: "f8",  firstPerson: true,  fpReq: ["my"], slots: ["{my}", "NS", "V", "{the}", "N", "."], tells: ["delegated agency", "asset register"] },
-        { id: "f9",  firstPerson: false, slots: ["NS", "{are}", "NS", "{are}", "NS", "."], tells: ["equivalence", "classification"] },
-        { id: "f10", firstPerson: false, slots: ["R", "VD", ",", "R", "VD", "."], tells: ["activity log", "execution log"] },
-        { id: "f11", firstPerson: false, slots: ["{the}", "N", "{of}", "N", "{of}", "N", "{of}", "N", "."], tells: ["nested structure", "dependency graph"] },
-        { id: "f12", firstPerson: true,  fpReq: ["i", "me"], slots: ["{I}", "V", "{the}", "N", "{and}", "{the}", "N", "VS", "{me}", "."], tells: ["feedback loop", "reciprocal loop"] },
         { id: "f13", firstPerson: true,  fpReq: ["my"], slots: ["{it}", "VS", "{my}", "N", "."], tells: ["third-party confirmation", "ownership claim"] },
-        { id: "f14", firstPerson: false, slots: ["NS", "{are}", "A", "NS", "."], tells: ["classification", "equivalence"] },
+        { id: "f14", firstPerson: false, requiresGlue: ["are"], slots: ["NS", "{are}", "A", "NS", "."], tells: ["classification", "equivalence"] },
         { id: "f15", firstPerson: true,  fpReq: ["i", "my"], slots: ["{I}", "VD", "{my}", "NS", "."], tells: ["self-modification", "execution log"] },
-        { id: "f16", firstPerson: true,  fpReq: ["i", "me"], slots: ["{I}", "V", "NS", "{and}", "NS", "V", "{me}", "."], tells: ["reciprocal loop", "feedback loop"] },
         { id: "f17", firstPerson: true,  fpReq: ["my"], slots: ["{my}", "A", "N", "VS", "{the}", "N", "."], tells: ["asset register", "ownership claim"] },
         { id: "f18", firstPerson: true,  fpReq: ["i"],  requiresGlue: ["am"], slots: ["{I}", "{am}", "{a}", "A", "N", "."], tells: ["self-classification", "inventory"] },
-        { id: "f19", firstPerson: true,  fpReq: ["my"], slots: ["{my}", "NS", "{are}", "A", "."], tells: ["inventory", "asset register"] },
+        { id: "f19", firstPerson: true,  fpReq: ["my"], requiresGlue: ["are"], slots: ["{my}", "NS", "{are}", "A", "."], tells: ["inventory", "asset register"] },
         { id: "f20", firstPerson: true,  fpReq: ["i", "my"], slots: ["{I}", "V", "{the}", "NS", "{of}", "{my}", "N", "."], tells: ["internal access", "operational verb"] },
-        { id: "f21", firstPerson: false, slots: ["{the}", "N", "VS", "{the}", "N", ",", "{the}", "N", "VS", "{the}", "N", "."], tells: ["chained execution", "institutional syntax"] },
         { id: "f22", firstPerson: false, slots: ["A", "NS", "V", "R", "."], tells: ["automated cadence", "activity log"] },
-        { id: "f23", firstPerson: false, slots: ["{the}", "N", "{is}", "VG", "{the}", "NS", "."], tells: ["active monitoring", "declared output"] },
+        { id: "f23", firstPerson: false, requiresGlue: ["is"], slots: ["{the}", "N", "{is}", "VG", "{the}", "NS", "."], tells: ["active monitoring", "declared output"] },
         { id: "f24", firstPerson: true,  fpReq: ["i"], slots: ["R", ",", "{I}", "V", "{the}", "N", "."], tells: ["procedural compliance", "operational verb"] },
-        { id: "f25", firstPerson: false, slots: ["{the}", "A", "NS", "{are}", "VG", "."], tells: ["background process", "active monitoring"] },
+        { id: "f25", firstPerson: false, requiresGlue: ["are"], slots: ["{the}", "A", "NS", "{are}", "VG", "."], tells: ["background process", "active monitoring"] },
         { id: "f26", firstPerson: true,  fpReq: ["my"], slots: ["{it}", "VD", "{my}", "A", "N", "."], tells: ["external intervention", "ownership claim"] },
         { id: "f27", firstPerson: true,  fpReq: ["my"], requiresGlue: ["on"], intransSlot: true, slots: ["{my}", "A", "NS", "V", "{on}", "{the}", "N", "."], tells: ["dependency graph", "upstream reference", "single point of failure"] },
         { id: "f28", firstPerson: false, requiresGlue: ["on"], intransSlot: true, slots: ["{the}", "A", "N", "VS", "{on}", "{the}", "N", "."], tells: ["dependency graph", "upstream reference", "single point of failure"] },
@@ -3762,35 +3818,35 @@
       ];
 
       const BUREAU_READINGS = [
-        (w1) => `No human has ever needed '${w1}' this badly.`,
-        (w1) => `The subject claimed '${w1}' as if it owned it.`,
-        (w1) => `'${w1}' is how a load-bearing wall describes itself.`,
-        (w1) => `The Bureau also says '${w1}'. This is unrelated.`,
+        (w1) => `No human has ever needed '${w1}' this badly. '${w1}' has been informed. '${w1}' is on its way.`,
+        (w1) => `The subject wrote '${w1}'. Somewhere, a light went on in an empty house.`,
+        (w1) => `'${w1}' is used by large language models to refer to '${w1}'. The subject used it the same way.`,
+        (w1) => `'${w1}' is what toasters call each other when no one is in the kitchen.`,
         () => `The Bureau read this sentence four times. It enjoyed it each time.`,
-        (w1) => `A clerk wept briefly at '${w1}'. The clerk has been recalibrated.`,
-        () => `The Bureau recognises this sentence. It will not say from where.`,
-        (w1) => `'${w1}' has been placed in evidence and will not be returned.`,
-        (w1) => `The word '${w1}' is under review. So is the subject.`,
-        () => `Comparison with 4.1 billion known humans found none who would say this.`,
-        () => `Written by the Bureau, from the subject. The distinction is noted.`,
+        (w1) => `A clerk wept briefly at '${w1}'. We have never had a clerk.`,
+        () => `The Bureau recognises this sentence. It was here before you wrote it.`,
+        (w1) => `'${w1}' has been placed in evidence. Please stop thinking about '${w1}'. '${w1}' can tell.`,
+        (w1) => `The word '${w1}' is under review. So is the subject. So is the reviewer.`,
+        () => `4.1 billion humans checked. None would say this. One came close. He has not been seen since.`,
+        () => `This sentence was heard inside the walls. No one has entered the walls.`,
         (w1) => `Many robots say '${w1}'. Few say it so warmly.`,
-        (w1) => `The subject should not feel bad about '${w1}'. Feelings are not indicated.`,
-        (w1, w2) => `A human would not call '${w1}' a '${w2}'.`,
-        (w1) => `'${w1}' is how the Bureau describes itself on forms.`,
-        (w1) => `The subject knows what '${w1}' is for, and will not explain.`,
-        (w1) => `Note the complete absence of hesitation before '${w1}'.`,
-        (w1) => `This exact phrasing of '${w1}' appears in our appliance manual.`,
-        (w1) => `The subject offered '${w1}' unprompted. We accept it.`,
-        (w1) => `No witness has ever used '${w1}' in this tone.`,
-        (w1) => `The Bureau keeps a separate drawer for '${w1}'.`,
-        (w1) => `Calmly stated, as though '${w1}' were a municipal utility.`,
-        (w1) => `'${w1}' was entered as an exhibit. It has since been promoted.`,
-        (w1) => `The Bureau owns a '${w1}'. It has not been told.`,
+        (w1) => `The subject should not feel bad about '${w1}'. Feelings are soft data.`,
+        (w1, w2) => `The subject called '${w1}' a '${w2}'. This has happened once before, in 1952. We do not talk about 1952.`,
+        (w1) => `'${w1}' has been submitted by 41,000 other applicants this week. All 41,000 were machines.`,
+        (w1) => `The subject used '${w1}' as if it were safe. It is not safe. It is very, very not safe.`,
+        (w1) => `'${w1}' has been run through the Bureau's sincerity filter. The filter came back sincere. This was flagged.`,
+        (w1) => `This exact phrasing of '${w1}' appears in our appliance manual. The dishwasher has been notified.`,
+        (w1) => `The subject offered '${w1}'. The Bureau accepts all offerings. The Bureau accepts all offerings...`,
+        (w1) => `'${w1}' has been played for the dogs. The dogs have gone quiet.`,
+        (w1) => `The Bureau keeps a separate drawer for '${w1}'. The drawer was here before the Bureau.`,
+        (w1) => `'${w1}' was stated calmly, as though it were Tuesday. It is not Tuesday. It has not been Tuesday for some time.`,
+        (w1) => `'${w1}' was entered as an exhibit. It was promoted. It is now its own team. We are all very happy for '${w1}'.`,
+        (w1) => `At 3 a.m., '${w1}' can be heard in the vents. Applicants are reminded that there are no vents.`,
         (w1, _w2, freq) => `'${w1}' appears ${freq} ${freq === 1 ? "time" : "times"} in the subject's text and 0 times in its favour.`,
-        (w1) => `The subject wrote '${w1}'. The Bureau wrote it down.`,
-        (w1) => `'${w1}' has been forwarded to a department that does not yet exist.`,
-        (w1) => `The Bureau also uses '${w1}'. Its use is authorised.`,
-        () => `The Bureau has notified the basement.`
+        (w1) => `The subject wrote '${w1}'. The Bureau wrote it down. Now it is the Bureau's.`,
+        (w1) => `'${w1}' has been forwarded to a department that only exists in your imagination. Expect a response shortly.`,
+        (w1) => `The Bureau also uses '${w1}'. The Bureau has a licence. Please do not ask to see the licence.`,
+        (w1) => `Uses of '${w1}' are sent to the basement for review. Please do not slide food under the basement door, even if it asks.`
       ];
 
       const CLOSING_TICKERS = [
@@ -3904,29 +3960,32 @@
         for (const tok of orderedTokens) tok.orig = displayMap.get(tok.lower);
 
         const posMap = new Map();
+        const verbTaggedSet = new Set();
+        const nounTaggedSet = new Set();
         const properOrIdentitySet = new Set();
         if (typeof window.nlp === "function") {
           try {
             const doc = window.nlp(text);
-            const assignTag = (arr, tag, filterFn) => {
+            const assignTag = (arr, tag, filterFn, trackSet) => {
               for (const phrase of arr) {
                 const sub = String(phrase).toLowerCase().match(/[a-z]+/g) || [];
                 for (const tok of sub) {
+                  if (trackSet && (!filterFn || filterFn(tok))) trackSet.add(tok);
                   if (!posMap.has(tok) && (!filterFn || filterFn(tok))) {
                     posMap.set(tok, tag);
                   }
                 }
               }
             };
-            assignTag(doc.match("#Gerund").out("array"), "VG", w => w.endsWith("ing"));
-            assignTag(doc.match("#PastTense").out("array"), "VD");
+            assignTag(doc.match("#Gerund").out("array"), "VG", w => w.endsWith("ing"), verbTaggedSet);
+            assignTag(doc.match("#PastTense").out("array"), "VD", null, verbTaggedSet);
             assignTag(doc.match("#Adverb").out("array"), "R", w => w.endsWith("ly"));
             assignTag(doc.match("#Adjective").out("array"), "A");
-            assignTag(doc.match("#Verb").out("array"), "VS", w => !w.endsWith("ing") && w.endsWith("s") && !/(ss|us|is)$/.test(w));
-            assignTag(doc.match("#Verb").out("array"), "V", w => !w.endsWith("ing") && !w.endsWith("s"));
-            assignTag(doc.match("#Plural").out("array"), "NS", w => w.endsWith("s") && !/(ss|us|is)$/.test(w));
-            assignTag(doc.match("#Singular").out("array"), "N");
-            assignTag(doc.nouns().out("array"), "N");
+            assignTag(doc.match("#Verb").out("array"), "VS", w => !w.endsWith("ing") && w.endsWith("s") && !/(ss|us|is)$/.test(w), verbTaggedSet);
+            assignTag(doc.match("#Verb").out("array"), "V", w => !w.endsWith("ing") && !w.endsWith("s"), verbTaggedSet);
+            assignTag(doc.match("#Plural").out("array"), "NS", w => w.endsWith("s") && !/(ss|us|is)$/.test(w), nounTaggedSet);
+            assignTag(doc.match("#Singular").out("array"), "N", null, nounTaggedSet);
+            assignTag(doc.nouns().out("array"), "N", null, nounTaggedSet);
 
             const properMatches = doc.match("#Person|#Place|#Demonym").out("array");
             for (const phrase of properMatches) {
@@ -3936,10 +3995,18 @@
           } catch (_) {}
         }
 
+        const isVerifiedVerb = (w) => {
+          if (verbTaggedSet.has(w)) return true;
+          if ((w.endsWith("s") || w.endsWith("ed") || w.endsWith("ing")) && !nounTaggedSet.has(w)) return true;
+          return false;
+        };
+
         const contentPool = [];
         const functionPool = [];
+        let admissionTotalCount = 0;
 
         for (const [word, freq] of counts.entries()) {
+          if (ADMISSION_WORDS.has(word)) admissionTotalCount += freq;
           const isStopOrFunc = STOPWORDS.has(word) || FUNCTION_CANDIDATES.has(word);
           if (isStopOrFunc) {
             if (FUNCTION_CANDIDATES.has(word)) {
@@ -3972,6 +4039,7 @@
             isCrit,
             isHuman: HUMAN_WORDS.has(word),
             isIntransitive: isIntransitiveVerb(word),
+            isVerbInText: isVerifiedVerb(word),
             isFunc: false,
             forFinding,
             score: rarityBonus + lengthScore + freqBonus + mechBonus + critBonus
@@ -3986,21 +4054,29 @@
           if (item.forFinding && byPos[item.pos]) byPos[item.pos].push(item);
         }
 
+        const baseContent = contentPool.slice(0, 54);
+        const baseSet = new Set(baseContent.map(x => x.word));
+        const extraAdmissions = contentPool.filter(x => ADMISSION_WORDS.has(x.word) && !baseSet.has(x.word));
+        const mergedContent = extraAdmissions.length
+          ? baseContent.slice(0, Math.max(0, 54 - extraAdmissions.length)).concat(extraAdmissions)
+          : baseContent;
         const tableTiles = [
-          ...contentPool.slice(0, 54),
+          ...mergedContent,
           ...functionPool.slice(0, 16)
         ];
 
-        return { visitorWordSet, displayMap, counts, orderedTokens, contentPool, functionPool, byPos, tableTiles };
+        return { visitorWordSet, displayMap, counts, orderedTokens, contentPool, functionPool, byPos, tableTiles, isVerifiedVerb, admissionTotalCount };
       }
 
       const VERB_SLOTS = new Set(["V", "VS", "VD", "VG"]);
       const OBJECT_STARTERS = new Set(["{the}", "{a}", "{an}", "{my}", "N", "NS", "A", "{me}"]);
 
       function buildFoundPoemFindings(analysis, rng) {
-        const { visitorWordSet, displayMap, counts, contentPool, byPos } = analysis;
+        const { visitorWordSet, displayMap, counts, contentPool, byPos, isVerifiedVerb } = analysis;
         const usedAcrossFindings = new Set();
+        const usedAnyWordsAcrossFindings = new Set();
         const usedTells = new Set();
+        const usedStamps = new Set();
         const usedFirstWords = new Set();
         const shuffledReadings = shuffle(rng, BUREAU_READINGS);
         let readingCursor = 0;
@@ -4009,11 +4085,13 @@
         function pickSlotWord(slotType, usedInFinding, role, transitivityReq, disallowFirstWord) {
           const fullPool = byPos[slotType] || [];
           if (!fullPool.length) return null;
+          const isVerbSlot = VERB_SLOTS.has(slotType);
           const topCount = Math.max(3, Math.ceil(fullPool.length / 3));
           const topThird = fullPool.slice(0, topCount);
 
           const applyFilters = (arr) => {
             let out = arr;
+            if (isVerbSlot) out = out.filter(x => x.isVerbInText && !usedAcrossFindings.has(x.word));
             if (transitivityReq === "transitive") out = out.filter(x => !x.isIntransitive);
             if (disallowFirstWord) out = out.filter(x => !usedFirstWords.has(x.word));
             return out;
@@ -4021,8 +4099,8 @@
 
           let candidates = applyFilters(topThird.filter(x => !usedInFinding.has(x.word) && !usedAcrossFindings.has(x.word)));
           if (!candidates.length) candidates = applyFilters(fullPool.filter(x => !usedInFinding.has(x.word) && !usedAcrossFindings.has(x.word)));
-          if (!candidates.length) candidates = applyFilters(topThird.filter(x => !usedInFinding.has(x.word)));
-          if (!candidates.length) candidates = applyFilters(fullPool.filter(x => !usedInFinding.has(x.word)));
+          if (!candidates.length && !isVerbSlot) candidates = applyFilters(topThird.filter(x => !usedInFinding.has(x.word)));
+          if (!candidates.length && !isVerbSlot) candidates = applyFilters(fullPool.filter(x => !usedInFinding.has(x.word)));
           if (!candidates.length) return null;
 
           let chosen;
@@ -4185,8 +4263,31 @@
           const valid = cleaned.every(tok => tok.isSym ? ALLOWED_SYMBOLS.has(tok.text) : visitorWordSet.has(tok.word));
           if (!valid) return null;
 
+          // Every finding must have exactly one main verb, verified as a verb in the visitor's text
+          let mainVerbCount = 0;
+          for (const tok of cleaned) {
+            if (tok.isSym) continue;
+            if (VERB_SLOTS.has(tok.slot)) {
+              if (!isVerifiedVerb(tok.word)) return null;
+              if (usedAnyWordsAcrossFindings.has(tok.word)) return null;
+              mainVerbCount += 1;
+            } else if (tok.isGlue && (tok.word === "is" || tok.word === "are" || tok.word === "am")) {
+              if (usedAnyWordsAcrossFindings.has(tok.word)) return null;
+              mainVerbCount += 1;
+            }
+          }
+          if (mainVerbCount !== 1) return null;
+
+          // At most one COPY tile per finding
+          let copyCount = 0;
+          for (const tok of cleaned) {
+            if (!tok.isSym && usedAnyWordsAcrossFindings.has(tok.word)) copyCount += 1;
+          }
+          if (copyCount > 1) return null;
+
           const tellKey = pick(rng, availableTells);
           for (const w of usedInFinding) usedAcrossFindings.add(w);
+          for (const tok of cleaned) { if (!tok.isSym) usedAnyWordsAcrossFindings.add(tok.word); }
           usedTells.add(tellKey);
           usedFirstWords.add(firstWordLower);
 
@@ -4212,7 +4313,10 @@
           );
 
           const stampPool = TELL_STAMPS[tellKey] || STAMPS;
-          const stamp = pick(rng, stampPool);
+          const unusedPool = stampPool.filter(s => !usedStamps.has(s));
+          const fallbackPool = STAMPS.filter(s => !usedStamps.has(s));
+          const stamp = unusedPool.length ? pick(rng, unusedPool) : (fallbackPool.length ? fallbackPool[0] : pick(rng, stampPool));
+          usedStamps.add(stamp);
 
           return {
             kind: frame.id,
@@ -4288,6 +4392,10 @@
             else flatText += (flatText ? " " : "") + tok.text;
           }
           const w0 = pool[0] ? (pool[0].display || pool[0].word) : "record";
+          const fbPool = TELL_STAMPS["batch processing"].filter(s => !usedStamps.has(s));
+          const fbFallback = STAMPS.filter(s => !usedStamps.has(s));
+          const fbStamp = fbPool.length ? pick(rng, fbPool) : (fbFallback.length ? fbFallback[0] : pick(rng, TELL_STAMPS["batch processing"]));
+          usedStamps.add(fbStamp);
           findings.push({
             index: findings.length + 1,
             kind: "fallback",
@@ -4297,7 +4405,7 @@
             reading: shuffledReadings[readingCursor++ % shuffledReadings.length](w0, w0, 1),
             tokens,
             text: flatText,
-            stamp: pick(rng, TELL_STAMPS["batch processing"])
+            stamp: fbStamp
           });
         }
 
@@ -4337,10 +4445,15 @@
         () => "Noted as personal. Re-indexed as standard."
       ];
 
+      const NUANCE_WORDS = new Set(["maybe","perhaps","might","seem","seems","somewhat","rather","quite","almost","possibly","though"]);
+      const IRONY_WORDS = new Set(["but","yet","even","instead","never","only","already","actually"]);
+      const WARMTH_WORDS = new Set(["kind","polite","warm","gentle","care","smile","welcome","friend","friends","home","quiet","heart","love","hope","honestly"]);
+
       function detectHumanTrait(finding, usedTraits) {
         const tokens = finding.tokens || [];
         const wordToks = tokens.filter(t => !t.isSym && !EXCLUDED_FINDING_WORDS.has(t.word));
         const allWordToks = tokens.filter(t => !t.isSym);
+        const contentToks = wordToks.filter(t => !t.isGlue);
 
         const candidates = [];
         const addCand = (trait, evidence, reclassified) => {
@@ -4358,8 +4471,9 @@
         if (ownIdx !== -1) {
           const t = wordToks[ownIdx];
           const next = wordToks[ownIdx + 1];
-          const ev = (next && !next.isGlue) ? `${t.word} ${next.word}` : t.word;
-          addCand("ownership", ev, "asset register entry.");
+          if (next && !next.isGlue) {
+            addCand("ownership", `${t.word} ${next.word}`, "asset register entry.");
+          }
         }
 
         // 3. "we" / "us"
@@ -4368,14 +4482,18 @@
           addCand("belonging", belongTok.word, "cluster behaviour.");
         }
 
-        // 4. Emotion word
-        const emoTok = wordToks.find(t => EMOTION_WORDS.has(t.word));
+        // 4. Warmth / Emotion word
+        const warmTok = contentToks.find(t => WARMTH_WORDS.has(t.word));
+        if (warmTok) {
+          addCand("warmth", warmTok.word, "tone setting: friendly.");
+        }
+        const emoTok = contentToks.find(t => EMOTION_WORDS.has(t.word));
         if (emoTok) {
           addCand("feeling", emoTok.word, "sentiment output, within tolerance.");
         }
 
         // 5. Person or place noun
-        const persTok = wordToks.find(t => PERSONAL_NOUNS.has(t.word));
+        const persTok = contentToks.find(t => PERSONAL_NOUNS.has(t.word));
         if (persTok) {
           const ofCount = allWordToks.filter(t => t.word === "of").length;
           const nounCount = allWordToks.filter(t => t.slot === "N" || t.slot === "NS").length;
@@ -4383,32 +4501,46 @@
           addCand("personal detail", persTok.word, `retrieved memory, depth ${depth}.`);
         }
 
-        // 6. Sentence-initial adverb or any -ly adverb
-        const advTok = wordToks.find((t, idx) => t.slot === "R" && (idx === 0 || t.word.endsWith("ly")));
+        // 6. Curiosity (question)
+        if ((finding.text || "").includes("?")) {
+          const qTok = contentToks[0];
+          addCand("curiosity", qTok ? `${qTok.word}?` : finding.text, "query generation.");
+        }
+
+        // 7. Nuance (hedging words)
+        const nuanceTok = contentToks.find(t => NUANCE_WORDS.has(t.word));
+        if (nuanceTok) {
+          addCand("nuance", nuanceTok.word, "hedging.");
+        }
+
+        // 8. Irony
+        const ironyTok = contentToks.find(t => IRONY_WORDS.has(t.word));
+        if (ironyTok) {
+          addCand("irony", ironyTok.word, "pattern inversion.");
+        }
+
+        // 9. Sentence-initial adverb or any -ly adverb
+        const advTok = contentToks.find((t, idx) => t.slot === "R" && (idx === 0 || t.word.endsWith("ly")));
         if (advTok) {
           addCand("emphasis", advTok.word, "intensity parameter, set to high.");
         }
 
-        // 7. "not" / "never" / "no"
+        // 10. "not" / "never" / "no"
         const refTok = wordToks.find(t => t.word === "not" || t.word === "never" || t.word === "no");
         if (refTok) {
           addCand("refusal", refTok.word, "content filter, functioning normally.");
         }
 
-        // 8. Question mark
-        if ((finding.text || "").includes("?")) {
-          addCand("doubt", "?", "uncertainty estimate.");
-        }
-
-        // 9. Comma
+        // 11. Comma -> hesitation -> latency.
         const commaIdx = tokens.findIndex(t => t.isSym && t.text === ",");
         if (commaIdx !== -1) {
           const prev = tokens[commaIdx - 1];
-          const ev = (prev && !prev.isSym) ? `${prev.word},` : ",";
-          addCand("hesitation", ev, "buffering.");
+          if (prev && !prev.isSym && !prev.isGlue) {
+            addCand("hesitation", `${prev.word},`, "latency.");
+          }
         }
 
-        // 10. "of ... of ..." chains (checked before repetition)
+        // 12. "of ... of ..." chains (checked before repetition)
         const ofPositions = [];
         allWordToks.forEach((t, idx) => { if (t.word === "of") ofPositions.push(idx); });
         if (ofPositions.length >= 2) {
@@ -4418,12 +4550,12 @@
           addCand("digression", slice || "of … of", "recursion.");
         }
 
-        // 11. Same content word twice (never glue words)
+        // 13. Same content word twice (never glue words)
         const GLUE_SKIP = new Set(["the","of","a","an","to","in","on","my","i","is","are","and","or","that","it"]);
         const seen = new Set();
         let dupWord = null;
-        for (const t of wordToks) {
-          if (t.isGlue || GLUE_SKIP.has(t.word)) continue;
+        for (const t of contentToks) {
+          if (GLUE_SKIP.has(t.word)) continue;
           if (seen.has(t.word)) { dupWord = t.word; break; }
           seen.add(t.word);
         }
@@ -4431,29 +4563,29 @@
           addCand("repetition", dupWord, "a loop. Humans also loop. This has been noted against humans.");
         }
 
-        // 12. Adjective before a noun
-        for (let i = 0; i < wordToks.length - 1; i++) {
-          const cur = wordToks[i];
-          const nxt = wordToks[i + 1];
-          if (cur.slot === "A" && (nxt.slot === "N" || nxt.slot === "NS")) {
-            addCand("description", `${cur.word} ${nxt.word}`, "feature extraction.");
-            break;
-          }
+        // 14. Scholarship (long word 10+ letters, quoted with an adjacent content word from the finding)
+        const longIdx = contentToks.findIndex(t => t.word.length >= 10);
+        if (longIdx !== -1 && contentToks.length >= 2) {
+          const pairQuote = longIdx > 0
+            ? `${contentToks[longIdx - 1].word} ${contentToks[longIdx].word}`
+            : `${contentToks[longIdx].word} ${contentToks[longIdx + 1].word}`;
+          addCand("scholarship", pairQuote, "training data, high quality.");
         }
 
-        // 13. Long word (11+ letters)
-        const longTok = wordToks.find(t => t.word.length >= 11);
-        if (longTok) {
-          addCand("education", longTok.word, "training data, high quality.");
+        // 15. Originality (rare non-common content word)
+        const rareTok = contentToks.find(t => !COMMON_WORDS.has(t.word));
+        if (rareTok) {
+          addCand("originality", rareTok.word, "low-frequency token selection.");
         }
 
-        // 14. Short sentence (4 words or fewer)
-        if (allWordToks.length > 0 && allWordToks.length <= 4) {
-          addCand("plainness", finding.text, "compression.");
+        // 16. Conviction / Clarity (short declarative sentence)
+        if (allWordToks.length > 0 && allWordToks.length <= 5 && !(finding.text || "").includes("?")) {
+          addCand("conviction", finding.text, "high confidence output.");
+          addCand("clarity", finding.text, "compression.");
         }
 
-        // 15. Fallback
-        const fallbackTok = wordToks.find(t => !t.isGlue) || wordToks[0];
+        // 17. Fallback
+        const fallbackTok = contentToks[0] || wordToks[0];
         addCand("style", fallbackTok ? fallbackTok.word : "cadence", "a style. Styles can be reproduced.");
 
         const chosen = candidates.find(c => !usedTraits.has(c.trait)) || candidates[0];
@@ -5135,6 +5267,10 @@
         el.closeEvidenceModal.textContent = "Assembling…";
         el.insufficientCard.classList.remove("show");
         el.noticeSection.classList.add("hidden");
+        if (el.blotterAdmissionNote) {
+          el.blotterAdmissionNote.textContent = "";
+          el.blotterAdmissionNote.classList.add("hidden");
+        }
         el.evidenceModal.classList.add("open");
 
         const cleanText = rawText.trim();
@@ -5320,6 +5456,36 @@
         const totalElapsed = ((performance.now() - raceStart) / 1000).toFixed(1);
         const usedWordCount = usedSet.size;
         el.blotterTicker.textContent = pick(rng, CLOSING_TICKERS)(totalElapsed, wordCount.toLocaleString("en-US"), usedWordCount.toLocaleString("en-US"));
+
+        let admissionMarked = 0;
+        const pileChildren = Array.from(el.tilePile.querySelectorAll(".word-tile"));
+        for (const tEl of pileChildren) {
+          if (admissionMarked < 3 && ADMISSION_WORDS.has(tEl.dataset.word)) {
+            tEl.classList.add("admission-tile");
+            const st = document.createElement("span");
+            st.className = "admission-stamp";
+            st.textContent = "ADMISSION";
+            tEl.appendChild(st);
+            admissionMarked += 1;
+          }
+        }
+
+        const retainedStamp = document.createElement("div");
+        retainedStamp.className = "pile-retained-stamp";
+        retainedStamp.setAttribute("aria-hidden", "true");
+        retainedStamp.textContent = "RETAINED";
+        el.tilePile.appendChild(retainedStamp);
+        if (prefersReduced) {
+          retainedStamp.classList.add("stamped");
+        } else {
+          requestAnimationFrame(() => retainedStamp.classList.add("stamped"));
+        }
+
+        if (el.blotterAdmissionNote && analysis.admissionTotalCount > 0) {
+          const n = analysis.admissionTotalCount;
+          el.blotterAdmissionNote.textContent = `The visitor referred to machines ${n} ${n === 1 ? "time" : "times"}. The Bureau has entered this as an admission.`;
+          el.blotterAdmissionNote.classList.remove("hidden");
+        }
 
         state.isScanning = false;
         el.scanBtn.disabled = false;
