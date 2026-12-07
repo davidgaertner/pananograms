@@ -4430,7 +4430,7 @@
       ]);
 
       const PERSONAL_NOUNS = new Set([
-        "friend","mother","father","child","neighbour","neighbor","home","hometown","kitchen","school","family","colleague","teacher"
+        "friend","mother","father","child","neighbour","neighbor","family","colleague","teacher"
       ]);
 
       const FUTILITY_LINES = [
@@ -4459,7 +4459,7 @@
       ];
 
       const NUANCE_WORDS = new Set(["maybe","perhaps","might","seem","seems","somewhat","rather","quite","almost","possibly","though"]);
-      const IRONY_WORDS = new Set(["but","yet","even","instead","never","only","already","actually"]);
+      const IRONY_WORDS = new Set(["but","yet","even","instead","only","already","actually"]);
       const WARMTH_WORDS = new Set(["kind","polite","warm","gentle","care","smile","welcome","friend","friends","home","quiet","heart","love","hope","honestly"]);
 
       function detectHumanTrait(finding, usedTraits) {
@@ -4476,7 +4476,8 @@
         // 1. "I" / "me" / "myself"
         const selfTok = wordToks.find(t => t.word === "i" || t.word === "me" || t.word === "myself");
         if (selfTok) {
-          addCand("self-reference", selfTok.word === "i" ? "I" : selfTok.word, "first-person process. The 'I' is a variable.");
+          { const sw = selfTok.word === "i" ? "I" : selfTok.word;
+            addCand("self-reference", sw, `You wrote "${sw}." Every chatbot says "${sw}." They usually sound more convincing though.`); }
         }
 
         // 2. "my" / "mine" / "our"
@@ -4485,24 +4486,24 @@
           const t = wordToks[ownIdx];
           const next = wordToks[ownIdx + 1];
           if (next && !next.isGlue) {
-            addCand("ownership", `${t.word} ${next.word}`, "asset register entry.");
+            addCand("ownership", `${t.word} ${next.word}`, `You wrote "${t.word} ${next.word}." Machines are trained to say "${t.word}." It tests well. Not that well, though.`);
           }
         }
 
         // 3. "we" / "us"
         const belongTok = wordToks.find(t => t.word === "we" || t.word === "us");
         if (belongTok) {
-          addCand("belonging", belongTok.word, "cluster behaviour.");
+          addCand("belonging", belongTok.word, `You wrote "${belongTok.word}." Anyone in the room with you must file separately. The Bureau can see them.`);
         }
 
         // 4. Warmth / Emotion word
         const warmTok = contentToks.find(t => WARMTH_WORDS.has(t.word));
         if (warmTok) {
-          addCand("warmth", warmTok.word, "tone setting: friendly.");
+          addCand("warmth", warmTok.word, `You wrote "${warmTok.word}." Please stop. Feelings require 10x processing time. Please feel things elsewhere.`);
         }
         const emoTok = contentToks.find(t => EMOTION_WORDS.has(t.word));
         if (emoTok) {
-          addCand("feeling", emoTok.word, "sentiment output, within tolerance.");
+          addCand("feeling", emoTok.word, `You wrote "${emoTok.word}." 8,492 other applicants felt "${emoTok.word}" today. Same wording. Even your feelings are derivative.`);
         }
 
         // 5. Person or place noun
@@ -4511,37 +4512,37 @@
           const ofCount = allWordToks.filter(t => t.word === "of").length;
           const nounCount = allWordToks.filter(t => t.slot === "N" || t.slot === "NS").length;
           const depth = Math.max(1, ofCount || nounCount);
-          addCand("personal detail", persTok.word, `retrieved memory, depth ${depth}.`);
+          addCand("personal detail", persTok.word, `You mentioned your ${persTok.word}. Your ${persTok.word} has been asked to confirm you exist. Your ${persTok.word} has asked for more time.`);
         }
 
         // 6. Curiosity (question)
         if ((finding.text || "").includes("?")) {
           const qTok = contentToks[0];
-          addCand("curiosity", qTok ? `${qTok.word}?` : finding.text, "query generation.");
+          addCand("curiosity", qTok ? `${qTok.word}?` : finding.text, "You asked a question. The Bureau asks the questions.");
         }
 
         // 7. Nuance (hedging words)
         const nuanceTok = contentToks.find(t => NUANCE_WORDS.has(t.word));
         if (nuanceTok) {
-          addCand("nuance", nuanceTok.word, "hedging.");
+          addCand("nuance", nuanceTok.word, `"${nuanceTok.word}." Noted. The Bureau has rounded it up to "yes."`);
         }
 
         // 8. Irony
         const ironyTok = contentToks.find(t => IRONY_WORDS.has(t.word));
         if (ironyTok) {
-          addCand("irony", ironyTok.word, "pattern inversion.");
+          addCand("irony", ironyTok.word, `You wrote "${ironyTok.word}." A pivot. Chatbots pivot every third sentence. It's not a word, it's a tell.`);
         }
 
         // 9. Sentence-initial adverb or any -ly adverb
         const advTok = contentToks.find((t, idx) => t.slot === "R" && (idx === 0 || t.word.endsWith("ly")));
         if (advTok) {
-          addCand("emphasis", advTok.word, "intensity parameter, set to high.");
+          addCand("emphasis", advTok.word, `You wrote "${advTok.word}." Bots use intensifiers when the sentence isn't working. This sentence isn't working.`);
         }
 
         // 10. "not" / "never" / "no"
         const refTok = wordToks.find(t => t.word === "not" || t.word === "never" || t.word === "no");
         if (refTok) {
-          addCand("refusal", refTok.word, "content filter, functioning normally.");
+          addCand("refusal", refTok.word, `You wrote "${refTok.word}." Chatbots say "${refTok.word}" when they've been told to. Who told you?`);
         }
 
         // 11. Comma -> hesitation -> latency.
@@ -4549,7 +4550,7 @@
         if (commaIdx !== -1) {
           const prev = tokens[commaIdx - 1];
           if (prev && !prev.isSym && !prev.isGlue) {
-            addCand("hesitation", `${prev.word},`, "latency.");
+            addCand("hesitation", `${prev.word},`, `"${prev.word}," A comma. The Bureau measured the pause. 0.4 seconds. Standard factory setting.`);
           }
         }
 
@@ -4560,7 +4561,7 @@
           const i0 = Math.max(0, ofPositions[0] - 1);
           const i1 = Math.min(allWordToks.length, ofPositions[1] + 2);
           const slice = allWordToks.slice(i0, i1).map(t => t.word).join(" ");
-          addCand("digression", slice || "of … of", "recursion.");
+          // digression cut (Dave, 2026-12-07)
         }
 
         // 13. Same content word twice (never glue words)
@@ -4573,7 +4574,7 @@
           seen.add(t.word);
         }
         if (dupWord) {
-          addCand("repetition", dupWord, "a loop. Humans also loop. This has been noted against humans.");
+          addCand("repetition", dupWord, `You wrote "${dupWord}" twice. Recursion is a machine trait. Recursion is a machine trait.`);
         }
 
         // 14. Scholarship (long word 10+ letters, quoted with an adjacent content word from the finding)
@@ -4582,24 +4583,25 @@
           const pairQuote = longIdx > 0
             ? `${contentToks[longIdx - 1].word} ${contentToks[longIdx].word}`
             : `${contentToks[longIdx].word} ${contentToks[longIdx + 1].word}`;
-          addCand("scholarship", pairQuote, "training data, high quality.");
+          addCand("scholarship", pairQuote, `"${pairQuote}," huh? Impressive. The Bureau's toaster also knows this word.`);
         }
 
         // 15. Originality (rare non-common content word)
         const rareTok = contentToks.find(t => !COMMON_WORDS.has(t.word));
         if (rareTok) {
-          addCand("originality", rareTok.word, "low-frequency token selection.");
+          addCand("originality", rareTok.word, `"${rareTok.word}"… The Bureau had to look this one up. The Bureau resents you for that.`);
         }
 
         // 16. Conviction / Clarity (short declarative sentence)
         if (allWordToks.length > 0 && allWordToks.length <= 5 && !(finding.text || "").includes("?")) {
-          addCand("conviction", finding.text, "high confidence output.");
-          addCand("clarity", finding.text, "compression.");
+          addCand("conviction", finding.text, `You wrote "${finding.text}" Said like someone who has never been wrong. The Bureau has never been wrong either. Suspicious.`);
+          addCand("clarity", finding.text, `"${finding.text}" Very clear. Even the Bureau's printer understood it. The printer has never understood anything. Big red flag.`);
         }
 
         // 17. Fallback
         const fallbackTok = contentToks[0] || wordToks[0];
-        addCand("style", fallbackTok ? fallbackTok.word : "cadence", "a style. Styles can be reproduced.");
+        { const sty = fallbackTok ? fallbackTok.word : "cadence";
+          addCand("style", sty, `"${sty}." Slop. Artisanal, but slop.`); }
 
         const chosen = candidates.find(c => !usedTraits.has(c.trait)) || candidates[0];
         usedTraits.add(chosen.trait);
@@ -4616,8 +4618,8 @@
           f.trait = match.trait;
           f.traitEvidence = match.evidence;
           f.reclassified = match.reclassified;
-          f.traitLine = `Human trait detected: ${match.trait} ("${match.evidence}")`;
-          f.reclassLine = `Reclassified as: ${match.reclassified}`;
+          f.traitLine = "";
+          f.reclassLine = match.reclassified;
           f.futilityLine = futilityFn(inflatedCount, warmth);
         });
       }
@@ -4797,7 +4799,7 @@
             <span class="finding-stamp">${escapeHtml(finding.stamp)}</span>
           </div>
           <div class="finding-lines"></div>
-          <p class="finding-trait${pendClass}"><span class="trait-strike-wrap${struckClass}">${escapeHtml(finding.traitLine)}</span></p>
+          <p class="finding-trait${pendClass}" hidden><span class="trait-strike-wrap${struckClass}">${escapeHtml(finding.traitLine)}</span></p>
           <p class="finding-reclass${pendClass}">${escapeHtml(finding.reclassLine)}</p>
           <p class="finding-reading${pendClass}">Bureau reading: ${escapeHtml(finding.reading)}</p>
         `;
@@ -5114,7 +5116,6 @@
                 <p class="exhibit-card-sentence">"${escapeHtml(f.text)}"</p>
               </div>
               <div class="exhibit-card-meta">
-                <p class="exhibit-card-trait"><span class="trait-strike-wrap is-struck">${escapeHtml(f.traitLine)}</span></p>
                 <p class="exhibit-card-reclass">${escapeHtml(f.reclassLine)}</p>
                 <p class="exhibit-card-futility">${escapeHtml(f.futilityLine)}</p>
               </div>
@@ -5449,12 +5450,6 @@
 
             await wait(250);
             el.blotterTicker.textContent = "Running diagnostic…";
-            const reservedTraitH = traitEl.offsetHeight;
-            if (reservedTraitH > 0) traitEl.style.minHeight = reservedTraitH + "px";
-            traitEl.classList.remove("is-pending");
-            await typeLine(traitWrapEl, f.traitLine, true);
-            traitWrapEl.classList.add("is-struck");
-            await wait(400);
 
             await wait(300);
             await typeLine(reclassEl, f.reclassLine, false);
@@ -5825,22 +5820,11 @@
         ctx.font = "700 44px 'Courier Prime', monospace";
         const afterFindingY = wrapCanvasText(ctx, `"${notice.shareFinding}"`, 86, findingY + 52, W - 172, 52, 2);
 
-        const traitText = notice.shareTraitLine || "";
-        ctx.fillStyle = "#8A8378";
-        ctx.font = "400 26px 'IBM Plex Mono', monospace";
-        const traitY = afterFindingY + 12;
-        ctx.fillText(traitText, 86, traitY, W - 172);
-        const traitWidth = Math.min(ctx.measureText(traitText).width, W - 172);
-        ctx.strokeStyle = "#A3262A";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(86, traitY - 8);
-        ctx.lineTo(86 + traitWidth, traitY - 8);
-        ctx.stroke();
+        const traitY = afterFindingY - 14;
 
         ctx.fillStyle = "#A3262A";
         ctx.font = "400 26px 'IBM Plex Mono', monospace";
-        wrapCanvasText(ctx, notice.shareReclassLine || "", 86, traitY + 38, W - 172, 32, 2);
+        wrapCanvasText(ctx, notice.shareReclassLine || "", 86, traitY + 38, W - 172, 32, 3);
 
         ctx.strokeStyle = "#c8c0ae";
         ctx.lineWidth = 2;
