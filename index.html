@@ -4458,6 +4458,8 @@
         () => "Noted as personal. Re-indexed as standard."
       ];
 
+      const PERSON_DETERMINERS = new Set(["my","a","an","the","her","his","our","their","your"]);
+      const personLine = (quote, w) => `You wrote "${quote}." The ${w} has been asked to confirm you exist. The ${w} has asked for more time.`;
       const NUANCE_WORDS = new Set(["maybe","perhaps","might","seem","seems","seemed","somewhat","rather","quite","almost","possibly","probably","likely","presumably","arguably","sometimes","fairly","mostly","partly","roughly","approximately","suppose","guess","wonder","unsure","though"]);
       const IRONY_WORDS = new Set(["but","yet","even","instead","only","already","actually","still","although","however","nevertheless","anyway","supposedly","technically"]);
       const WARMTH_WORDS = new Set(["kind","kindest","kindness","polite","warm","warmth","gentle","generous","tender","sweet","lovely","nice","cosy","cozy","comfort","care","caring","smile","smiled","laugh","laughed","hug","thanks","thank","grateful","welcome","friend","friends","home","quiet","heart","dear","together","love","hope","honestly"]);
@@ -4513,7 +4515,9 @@
           const ofCount = allWordToks.filter(t => t.word === "of").length;
           const nounCount = allWordToks.filter(t => t.slot === "N" || t.slot === "NS").length;
           const depth = Math.max(1, ofCount || nounCount);
-          addCand("personal detail", persTok.word, `You mentioned your ${persTok.word}. Your ${persTok.word} has been asked to confirm you exist. Your ${persTok.word} has asked for more time.`);
+          { const pi = allWordToks.indexOf(persTok); const pv = pi > 0 ? allWordToks[pi - 1].word : "";
+            const pq = PERSON_DETERMINERS.has(pv) ? `${pv} ${persTok.word}` : persTok.word;
+            addCand("personal detail", pq, personLine(pq, persTok.word)); }
         }
 
         // 6. Curiosity (question)
@@ -4616,7 +4620,14 @@
           textCand("belonging", new Set(["we","us","ourselves"]), w => `You wrote "${w}." Anyone in the room with you must file separately. The Bureau can see them.`);
           textCand("warmth", WARMTH_WORDS, w => `You wrote "${w}." Please stop. Feelings require 10x processing time. Please feel things elsewhere.`);
           textCand("feeling", EMOTION_WORDS, w => `You wrote "${w}." 8,492 other applicants felt "${w}" today. Same wording. Even your feelings are derivative.`);
-          textCand("personal detail", PERSONAL_NOUNS, w => `You mentioned your ${w}. Your ${w} has been asked to confirm you exist. Your ${w} has asked for more time.`);
+          if (!have.has("personal detail")) {
+            const idxs = words.map((w, i) => PERSONAL_NOUNS.has(w) ? i : -1).filter(i => i >= 0);
+            if (idxs.length) {
+              const i = idxs[Math.floor(Math.random() * idxs.length)];
+              const pq = i > 0 && PERSON_DETERMINERS.has(words[i - 1]) ? `${words[i - 1]} ${words[i]}` : words[i];
+              addCand("personal detail", pq, personLine(pq, words[i]));
+            }
+          }
           textCand("nuance", NUANCE_WORDS, w => `"${w}." Noted. The Bureau has rounded it up to "yes."`);
           textCand("irony", IRONY_WORDS, w => `You wrote "${w}." A pivot. Chatbots pivot every third sentence. It's not a word, it's a tell.`);
           textCand("emphasis", EMPHASIS_WORDS, w => `You wrote "${w}." Bots use intensifiers when the sentence isn't working. This sentence isn't working.`);
