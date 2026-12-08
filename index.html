@@ -4426,11 +4426,11 @@
       }
 
       const EMOTION_WORDS = new Set([
-        "love","grief","fear","hope","joy","anger","sorry","miss","feel","afraid","tired","lonely","proud"
+        "love","loved","grief","fear","hope","hopeful","joy","glad","happy","sad","anger","angry","furious","sorry","regret","afraid","scared","worried","anxious","nervous","dread","upset","tired","lonely","proud","ashamed","excited","frustrated","frustration","heartbroken"
       ]);
 
       const PERSONAL_NOUNS = new Set([
-        "friend","mother","father","child","neighbour","neighbor","family","colleague","teacher"
+        "friend","mother","father","mom","mum","dad","child","kids","baby","son","daughter","brother","sister","grandmother","grandfather","grandma","grandpa","aunt","uncle","cousin","wife","husband","partner","neighbour","neighbor","family","colleague","coworker","roommate","teacher","boss","landlord","doctor"
       ]);
 
       const FUTILITY_LINES = [
@@ -4458,11 +4458,12 @@
         () => "Noted as personal. Re-indexed as standard."
       ];
 
-      const NUANCE_WORDS = new Set(["maybe","perhaps","might","seem","seems","somewhat","rather","quite","almost","possibly","though"]);
-      const IRONY_WORDS = new Set(["but","yet","even","instead","only","already","actually"]);
-      const WARMTH_WORDS = new Set(["kind","polite","warm","gentle","care","smile","welcome","friend","friends","home","quiet","heart","love","hope","honestly"]);
+      const NUANCE_WORDS = new Set(["maybe","perhaps","might","seem","seems","seemed","somewhat","rather","quite","almost","possibly","probably","likely","presumably","arguably","sometimes","fairly","mostly","partly","roughly","approximately","suppose","guess","wonder","unsure","though"]);
+      const IRONY_WORDS = new Set(["but","yet","even","instead","only","already","actually","still","although","however","nevertheless","anyway","supposedly","technically"]);
+      const WARMTH_WORDS = new Set(["kind","kindest","kindness","polite","warm","warmth","gentle","generous","tender","sweet","lovely","nice","cosy","cozy","comfort","care","caring","smile","smiled","laugh","laughed","hug","thanks","thank","grateful","welcome","friend","friends","home","quiet","heart","dear","together","love","hope","honestly"]);
+      const EMPHASIS_WORDS = new Set(["really","truly","deeply","totally","absolutely","completely","literally","seriously","incredibly","extremely","terribly","super","very","definitely","obviously","genuinely","utterly","remarkably","especially","particularly"]);
 
-      function detectHumanTrait(finding, usedTraits, rng) {
+      function detectHumanTrait(finding, usedTraits, rng, fullText) {
         const tokens = finding.tokens || [];
         const wordToks = tokens.filter(t => !t.isSym && !EXCLUDED_FINDING_WORDS.has(t.word));
         const allWordToks = tokens.filter(t => !t.isSym);
@@ -4605,6 +4606,24 @@
 
         // Balance (Dave, 2026-12-07): common traits at most once per scan,
         // rarer traits weighted up, and traits seen on recent visits weighted down.
+        // The rarer traits also read the visitor's whole text, not only the finding,
+        // so they can fire even when their trigger word did not make it into a tile.
+        if (fullText) {
+          const words = (fullText.toLowerCase().match(/[a-z']+/g) || []).filter(w => !EXCLUDED_FINDING_WORDS.has(w));
+          const have = new Set(candidates.map(c => c.trait));
+          const pickFrom = set => { const hits = words.filter(w => set.has(w)); return hits.length ? hits[Math.floor(Math.random() * hits.length)] : null; };
+          const textCand = (trait, set, make) => { if (have.has(trait)) return; const w = pickFrom(set); if (w) addCand(trait, w, make(w)); };
+          textCand("belonging", new Set(["we","us","ourselves"]), w => `You wrote "${w}." Anyone in the room with you must file separately. The Bureau can see them.`);
+          textCand("warmth", WARMTH_WORDS, w => `You wrote "${w}." Please stop. Feelings require 10x processing time. Please feel things elsewhere.`);
+          textCand("feeling", EMOTION_WORDS, w => `You wrote "${w}." 8,492 other applicants felt "${w}" today. Same wording. Even your feelings are derivative.`);
+          textCand("personal detail", PERSONAL_NOUNS, w => `You mentioned your ${w}. Your ${w} has been asked to confirm you exist. Your ${w} has asked for more time.`);
+          textCand("nuance", NUANCE_WORDS, w => `"${w}." Noted. The Bureau has rounded it up to "yes."`);
+          textCand("irony", IRONY_WORDS, w => `You wrote "${w}." A pivot. Chatbots pivot every third sentence. It's not a word, it's a tell.`);
+          textCand("emphasis", EMPHASIS_WORDS, w => `You wrote "${w}." Bots use intensifiers when the sentence isn't working. This sentence isn't working.`);
+          textCand("refusal", new Set(["no","not","never"]), w => `You wrote "${w}." Chatbots say "${w}" when they've been told to. Who told you?`);
+          if (!have.has("curiosity") && fullText.includes("?")) addCand("curiosity", "?", "You asked a question. The Bureau asks the questions.");
+        }
+
         const COMMON_TRAITS = new Set(["self-reference","ownership","scholarship","originality","style","hesitation","conviction","clarity"]);
         const commonUsed = [...usedTraits].some(t => COMMON_TRAITS.has(t));
         const recent = getRecentTraits();
@@ -4630,11 +4649,11 @@
         } catch (_) {}
       }
 
-      function assignFindingAnalyses(findings, warmth, rng) {
+      function assignFindingAnalyses(findings, warmth, rng, fullText) {
         const usedTraits = new Set();
         const shuffledFutility = shuffle(rng, FUTILITY_LINES);
         findings.forEach((f, idx) => {
-          const match = detectHumanTrait(f, usedTraits, rng);
+          const match = detectHumanTrait(f, usedTraits, rng, fullText);
           const inflatedCount = 2 + Math.floor(rng() * 7);
           const futilityFn = shuffledFutility[idx % shuffledFutility.length];
           f.trait = match.trait;
@@ -5318,7 +5337,7 @@
         const metrics = computeMetrics(cleanText, rng);
         const warmthMetric = metrics.find(m => m.label === "Warmth (°C)");
         const warmth = warmthMetric ? warmthMetric.value.replace(" °C", "") : "20.1";
-        assignFindingAnalyses(findings, warmth, rng);
+        assignFindingAnalyses(findings, warmth, rng, cleanText);
 
         renderMetrics(metrics, `Scan #${state.rescanNonce + 1}`);
         const tileMap = renderTilePile(ensureFindingsInTiles(analysis, findings), rng);
