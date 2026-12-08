@@ -4462,7 +4462,7 @@
       const IRONY_WORDS = new Set(["but","yet","even","instead","only","already","actually"]);
       const WARMTH_WORDS = new Set(["kind","polite","warm","gentle","care","smile","welcome","friend","friends","home","quiet","heart","love","hope","honestly"]);
 
-      function detectHumanTrait(finding, usedTraits) {
+      function detectHumanTrait(finding, usedTraits, rng) {
         const tokens = finding.tokens || [];
         const wordToks = tokens.filter(t => !t.isSym && !EXCLUDED_FINDING_WORDS.has(t.word));
         const allWordToks = tokens.filter(t => !t.isSym);
@@ -4603,16 +4603,38 @@
         { const sty = fallbackTok ? fallbackTok.word : "cadence";
           addCand("style", sty, `"${sty}." Slop. Artisanal, but slop.`); }
 
-        const chosen = candidates.find(c => !usedTraits.has(c.trait)) || candidates[0];
+        // Balance (Dave, 2026-12-07): common traits at most once per scan,
+        // rarer traits weighted up, and traits seen on recent visits weighted down.
+        const COMMON_TRAITS = new Set(["self-reference","ownership","scholarship","originality","style","hesitation","conviction","clarity"]);
+        const commonUsed = [...usedTraits].some(t => COMMON_TRAITS.has(t));
+        const recent = getRecentTraits();
+        let pool = candidates.filter(c => !usedTraits.has(c.trait) && !(commonUsed && COMMON_TRAITS.has(c.trait)));
+        if (!pool.length) pool = candidates.filter(c => !usedTraits.has(c.trait));
+        if (!pool.length) pool = candidates;
+        const weightOf = c => (c.trait === "style" ? 0.15 : COMMON_TRAITS.has(c.trait) ? 1 : 4) * (recent.includes(c.trait) ? 0.25 : 1);
+        const total = pool.reduce((s, c) => s + weightOf(c), 0);
+        let r = Math.random() * total; // unseeded on purpose, so repeat visits vary
+        let chosen = pool[pool.length - 1];
+        for (const c of pool) { r -= weightOf(c); if (r <= 0) { chosen = c; break; } }
         usedTraits.add(chosen.trait);
         return chosen;
+      }
+
+      function getRecentTraits() {
+        try { return JSON.parse(localStorage.getItem("pananograms-recent-traits") || "[]"); } catch (_) { return []; }
+      }
+      function rememberTraits(traits) {
+        try {
+          const merged = [...traits, ...getRecentTraits().filter(t => !traits.includes(t))].slice(0, 6);
+          localStorage.setItem("pananograms-recent-traits", JSON.stringify(merged));
+        } catch (_) {}
       }
 
       function assignFindingAnalyses(findings, warmth, rng) {
         const usedTraits = new Set();
         const shuffledFutility = shuffle(rng, FUTILITY_LINES);
         findings.forEach((f, idx) => {
-          const match = detectHumanTrait(f, usedTraits);
+          const match = detectHumanTrait(f, usedTraits, rng);
           const inflatedCount = 2 + Math.floor(rng() * 7);
           const futilityFn = shuffledFutility[idx % shuffledFutility.length];
           f.trait = match.trait;
@@ -4622,6 +4644,7 @@
           f.reclassLine = match.reclassified;
           f.futilityLine = futilityFn(inflatedCount, warmth);
         });
+        rememberTraits(findings.map(f => f.trait));
       }
 
       function computeMetrics(text, rng) {
